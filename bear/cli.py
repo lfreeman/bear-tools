@@ -1,7 +1,7 @@
 import json
 import sys
 from dataclasses import asdict
-from datetime import datetime, timedelta
+from datetime import date, datetime, timedelta
 
 import questionary
 import rich
@@ -117,16 +117,40 @@ def create(title: str, text: str = "", tags: list[str] | None = None):
     writer.create_note(title, text, tags)
 
 
+def parse_date(value: str | None) -> date | None:
+    if value is None:
+        return None
+    if value == "yesterday":
+        return date.today() - timedelta(days=1)
+    try:
+        return date.fromisoformat(value)
+    except ValueError:
+        raise typer.BadParameter("Expected YYYY-MM-DD or 'yesterday'.")
+
+
 @app.command()
-def journal():
+def journal(
+    date_str: str | None = typer.Option(None, "--date", "-d", help="Date (YYYY-MM-DD) or 'yesterday'. Defaults to today.", callback=parse_date),
+):
     """Journal"""
-    title, text, tags = templates.daily_journal()
+    piped = not sys.stdin.isatty()
+    stdin_text = sys.stdin.read() if piped else None
+
+    title, text, tags = templates.daily_journal(date_str)
     with database.connect() as conn:
         notes = database.search_notes_by_tag(conn, tags[0], limit=1)
         if notes:
-            writer.open_note(notes[0].identifier)
+            note_id = notes[0].identifier
         else:
-            writer.create_note(title, text)  # no tags param — tag is in the text
+            writer.create_note(title, text)
+            # re-query to get the newly created note's ID
+            notes = database.search_notes_by_tag(conn, tags[0], limit=1)
+            note_id = notes[0].identifier if notes else None
+
+        if stdin_text and note_id:
+            writer.add_text(note_id, stdin_text)
+        elif not piped and note_id:
+            writer.open_note(note_id)
 
 
 @app.command()

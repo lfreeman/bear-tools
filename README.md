@@ -27,6 +27,9 @@ bear duplicates                   # duplicate titles
 bear dedup                        # interactive duplicate cleanup
 bear dedup -y                     # auto-remove all content duplicates
 bear journal                      # create/open daily journal note
+bear journal -d yesterday         # open yesterday's journal
+bear journal -d 2026-03-20        # open journal for specific date
+echo "notes" | bear journal       # append stdin to today's journal
 bear create "Title" --text "body" # create a new note
 ```
 

@@ -16,12 +16,6 @@ def create_note(title: str, text: str = "", tags: list[str] | None = None) -> No
 def import_file(file_path: str) -> None:
     path = Path(file_path)
     content = path.read_text()
-    title = path.stem  # fallback
-
-    for line in content.splitlines():
-        if line.startswith("# "):
-            title = line[2:].strip()
-            break
     create_note(title="", text=content)
 
 
@@ -39,4 +33,10 @@ def run(url: str) -> None:
 def open_note(note_id: str) -> None:
     params = urlencode({"id": note_id}, quote_via=quote)
     url = f"bear://x-callback-url/open-note?{params}"
+    run(url)
+
+
+def add_text(note_id: str, text: str, mode: str = "append") -> None:
+    params = urlencode({"id": note_id, "text": text, "mode": mode}, quote_via=quote)
+    url = f"bear://x-callback-url/add-text?{params}"
     run(url)
