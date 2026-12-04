@@ -278,21 +278,25 @@ def get_recent_notes(conn: sqlite3.Connection, since: datetime) -> list[Note]:
     ]
 
 
-def get_note(conn: sqlite3.Connection, identifier: str) -> Note:
-    """Get note"""
+def get_note(conn: sqlite3.Connection, identifier: str) -> Note | None:
+    """Get a single note by identifier, including full text. Returns None if not found."""
     cursor = conn.execute(
         """
-        SELECT ZTITLE, ZUNIQUEIDENTIFIER, ZCREATIONDATE, ZMODIFICATIONDATE, ZTEXT 
-        FROM ZSFNOTE WHERE ZUNIQUEIDENTIFIER = :identifier
+        SELECT ZTITLE, ZUNIQUEIDENTIFIER, ZCREATIONDATE, ZMODIFICATIONDATE, ZTEXT
+        FROM ZSFNOTE
+        WHERE ZUNIQUEIDENTIFIER = :identifier
+          AND ZTRASHED = 0
+          AND ZPERMANENTLYDELETED = 0
         """,
         {"identifier": identifier},
     )
     row = cursor.fetchone()
-
+    if row is None:
+        return None
     return Note(
         title=row[0],
         identifier=row[1],
         creation_date=apple_timestamp_to_datetime(row[2]),
         modification_date=apple_timestamp_to_datetime(row[3]),
-        text=row[4],
+        text=row[4] or "",
     )

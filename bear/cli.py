@@ -48,6 +48,30 @@ def search(
 
 
 @app.command()
+def get(
+    identifier: str,
+    output: OutputFormat = typer.Option(OutputFormat.TABLE, "--output", "-o"),
+):
+    """Get a single note by identifier, including full text."""
+    with database.connect() as conn:
+        note = database.get_note(conn, identifier)
+        if note is None:
+            print(f"Note not found: {identifier}", file=sys.stderr)
+            raise typer.Exit(1)
+        if output == OutputFormat.JSON:
+            print(json.dumps(asdict(note), default=str))
+        else:
+            rich.print(f"[bold]{note.title}[/bold]")
+            rich.print(f"[dim]{note.identifier}[/dim]")
+            rich.print(
+                f"[dim]created {note.creation_date:%Y-%m-%d %H:%M}  "
+                f"modified {note.modification_date:%Y-%m-%d %H:%M}[/dim]"
+            )
+            rich.print()
+            print(note.text)
+
+
+@app.command()
 def orphaned(limit: int = 20, output: OutputFormat = typer.Option(OutputFormat.TABLE, "--output", "-o")):
     """List orphaned notes"""
     with database.connect() as conn:
